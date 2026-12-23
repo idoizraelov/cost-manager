@@ -13,10 +13,13 @@
   const pages = [
     { button: 'addNavButton', section: 'addSection' },
     { button: 'reportNavButton', section: 'reportSection' },
-    // Charts and settings
     { button: 'chartsNavButton', section: 'chartsSection' },
     { button: 'settingsNavButton', section: 'settingsSection' }
   ];
+
+  // The charts on the screen, null if none
+  let pieChart = null;
+  let barChart = null;
 
   /* Show one page and hide the others */
   function showPage(sectionId) {
@@ -136,15 +139,111 @@
     }
   }
 
+  /* Show the pie chart of the chosen month */
+  function showPieChart() {
+    // Read the chosen month, year and currency
+    const month = Number(document.getElementById('pieMonth').value);
+    const year = Number(document.getElementById('pieYear').value);
+    const currency = document.getElementById('pieCurrency').value;
+    const message = document.getElementById('pieMessage');
+    message.textContent = '';
+    // Remove the old chart before drawing again
+    if (pieChart !== null) {
+      pieChart.destroy();
+      pieChart = null;
+    }
+    try {
+      // Totals of each category
+      const pieTotals = costsDb.getCategoryTotals(currency, year, month);
+      if (pieTotals.categories.length === 0) {
+        showMessage(message, 'No costs for this month', false);
+        return;
+      }
+      // Draw the new chart
+      pieChart = new Chart(document.getElementById('pieCanvas'), {
+        type: 'pie',
+        data: {
+          labels: pieTotals.categories,
+          datasets: [{ label: currency, data: pieTotals.totals }]
+        },
+        // Fill the chart box
+        options: { maintainAspectRatio: false }
+      });
+    } catch (error) {
+      // For example an empty year
+      showMessage(message, error.message, true);
+    }
+  }
+
+  /* Show the bar chart of the chosen year */
+  function showBarChart() {
+    // Read the chosen year and currency
+    const year = Number(document.getElementById('barYear').value);
+    const currency = document.getElementById('barCurrency').value;
+    const message = document.getElementById('barMessage');
+    message.textContent = '';
+    // Remove the old chart before drawing again
+    if (barChart !== null) {
+      barChart.destroy();
+      barChart = null;
+    }
+    try {
+      // One total for each month
+      const totals = costsDb.getMonthlyTotals(currency, year);
+      barChart = new Chart(document.getElementById('barCanvas'), {
+        type: 'bar',
+        data: {
+          // Month names under the bars
+          labels: ['Jan', 'Feb', 'Mar', 'Apr', 'May', 'Jun',
+            'Jul', 'Aug', 'Sep', 'Oct', 'Nov', 'Dec'],
+          datasets: [{ label: currency, data: totals }]
+        },
+        // Fill the chart box
+        options: { maintainAspectRatio: false }
+      });
+    } catch (error) {
+      // For example an empty year
+      showMessage(message, error.message, true);
+    }
+  }
+
+  /* Save the rates URL from the settings page */
+  async function saveUrl() {
+    // Read the new URL
+    const input = document.getElementById('ratesUrlInput');
+    const message = document.getElementById('settingsMessage');
+    const newUrl = input.value.trim();
+    // Empty input means our own file
+    let url = newUrl;
+    if (newUrl === '') {
+      url = defaultUrl;
+    }
+    // Save the URL only if its rates load
+    const isLoaded = await loadRates(url);
+    if (isLoaded) {
+      // Clear an old error in the header
+      document.getElementById('ratesStatus').textContent = '';
+      costsDb.setRatesUrl(newUrl);
+      input.value = newUrl;
+      showMessage(message, 'URL saved', false);
+    } else {
+      // The old URL and rates stay
+      showMessage(message, 'Failed to load rates', true);
+    }
+  }
+
   /* Put this month and year in the controls */
   function setThisMonth() {
     // Months in JS start from 0
     const today = new Date();
     const month = String(today.getMonth() + 1);
     const year = String(today.getFullYear());
-    // Fill the report controls
     document.getElementById('reportMonth').value = month;
     document.getElementById('reportYear').value = year;
+    // The pie and bar charts too
+    document.getElementById('pieMonth').value = month;
+    document.getElementById('pieYear').value = year;
+    document.getElementById('barYear').value = year;
   }
 
   /* Connect the buttons to their functions */
@@ -154,12 +253,19 @@
       const button = document.getElementById(page.button);
       button.addEventListener('click', () => showPage(page.section));
     }
-    // The cost form
+    // The form and the report button
     const form = document.getElementById('addCostForm');
     form.addEventListener('submit', addNewCost);
-    // The report button
     const reportButton = document.getElementById('showReportButton');
     reportButton.addEventListener('click', showReport);
+    // Chart buttons
+    const pieButton = document.getElementById('showPieButton');
+    pieButton.addEventListener('click', showPieChart);
+    const barButton = document.getElementById('showBarButton');
+    barButton.addEventListener('click', showBarChart);
+    // Settings button
+    const saveButton = document.getElementById('saveUrlButton');
+    saveButton.addEventListener('click', saveUrl);
   }
 
   /* Start the app */
@@ -168,8 +274,16 @@
     setupButtons();
     setThisMonth();
     showPage('addSection');
+    // Show the saved URL in the settings
+    const savedUrl = costsDb.getRatesUrl();
+    document.getElementById('ratesUrlInput').value = savedUrl;
+    // Empty means our own file
+    let url = savedUrl;
+    if (savedUrl === '') {
+      url = defaultUrl;
+    }
     // Load the rates when the page opens
-    const isLoaded = await loadRates(defaultUrl);
+    const isLoaded = await loadRates(url);
     if (!isLoaded) {
       const status = document.getElementById('ratesStatus');
       status.textContent = 'Failed to load rates';
