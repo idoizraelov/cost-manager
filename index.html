@@ -1,0 +1,179 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8">
+  <title>Cost Manager</title>
+  <link rel="stylesheet" href="style.css">
+</head>
+<body>
+  <header>
+    <h1>Cost Manager</h1>
+    <nav>
+      <button id="addNavButton">Add Cost</button>
+      <button id="reportNavButton">Monthly Report</button>
+      <button id="chartsNavButton">Charts</button>
+      <button id="settingsNavButton">Settings</button>
+    </nav>
+    <p id="ratesStatus"></p>
+  </header>
+
+  <main>
+    <!-- Add a new cost item -->
+    <section id="addSection" class="page-section">
+      <h2>Add Cost</h2>
+      <form id="addCostForm">
+        <label for="costSum">Sum</label>
+        <input type="number" id="costSum" step="0.01">
+
+        <label for="costCurrency">Currency</label>
+        <select id="costCurrency">
+          <option value="USD">USD</option>
+          <option value="ILS">ILS</option>
+          <option value="GBP">GBP</option>
+          <option value="EURO">EURO</option>
+        </select>
+
+        <label for="costCategory">Category</label>
+        <select id="costCategory">
+          <option value="Food">Food</option>
+          <option value="Car">Car</option>
+          <option value="Education">Education</option>
+          <option value="Health">Health</option>
+          <option value="Housing">Housing</option>
+          <option value="Other">Other</option>
+        </select>
+
+        <label for="costDescription">Description</label>
+        <input type="text" id="costDescription">
+
+        <button type="submit">Add Cost</button>
+      </form>
+      <p id="addMessage"></p>
+    </section>
+
+    <!-- Detailed report for one month -->
+    <section id="reportSection" class="page-section">
+      <h2>Monthly Report</h2>
+      <div class="controls">
+        <label for="reportMonth">Month</label>
+        <select id="reportMonth">
+          <option value="1">January</option>
+          <option value="2">February</option>
+          <option value="3">March</option>
+          <option value="4">April</option>
+          <option value="5">May</option>
+          <option value="6">June</option>
+          <option value="7">July</option>
+          <option value="8">August</option>
+          <option value="9">September</option>
+          <option value="10">October</option>
+          <option value="11">November</option>
+          <option value="12">December</option>
+        </select>
+
+        <label for="reportYear">Year</label>
+        <input type="number" id="reportYear">
+
+        <label for="reportCurrency">Currency</label>
+        <select id="reportCurrency">
+          <option value="USD">USD</option>
+          <option value="ILS">ILS</option>
+          <option value="GBP">GBP</option>
+          <option value="EURO">EURO</option>
+        </select>
+
+        <button id="showReportButton">Show Report</button>
+      </div>
+      <p id="reportMessage"></p>
+
+      <table>
+        <thead>
+          <tr>
+            <th>Day</th>
+            <th>Category</th>
+            <th>Description</th>
+            <th>Sum</th>
+            <th>Currency</th>
+          </tr>
+        </thead>
+        <tbody id="reportBody"></tbody>
+      </table>
+      <p id="reportTotal"></p>
+    </section>
+
+    <!-- Pie chart and bar chart -->
+    <section id="chartsSection" class="page-section">
+      <h2>Charts</h2>
+
+      <h3>Costs by Category</h3>
+      <div class="controls">
+        <label for="pieMonth">Month</label>
+        <select id="pieMonth">
+          <option value="1">January</option>
+          <option value="2">February</option>
+          <option value="3">March</option>
+          <option value="4">April</option>
+          <option value="5">May</option>
+          <option value="6">June</option>
+          <option value="7">July</option>
+          <option value="8">August</option>
+          <option value="9">September</option>
+          <option value="10">October</option>
+          <option value="11">November</option>
+          <option value="12">December</option>
+        </select>
+
+        <label for="pieYear">Year</label>
+        <input type="number" id="pieYear">
+
+        <label for="pieCurrency">Currency</label>
+        <select id="pieCurrency">
+          <option value="USD">USD</option>
+          <option value="ILS">ILS</option>
+          <option value="GBP">GBP</option>
+          <option value="EURO">EURO</option>
+        </select>
+
+        <button id="showPieButton">Show Pie Chart</button>
+      </div>
+      <p id="pieMessage"></p>
+      <div class="chart-area">
+        <canvas id="pieCanvas"></canvas>
+      </div>
+
+      <h3>Costs by Month</h3>
+      <div class="controls">
+        <label for="barYear">Year</label>
+        <input type="number" id="barYear">
+
+        <label for="barCurrency">Currency</label>
+        <select id="barCurrency">
+          <option value="USD">USD</option>
+          <option value="ILS">ILS</option>
+          <option value="GBP">GBP</option>
+          <option value="EURO">EURO</option>
+        </select>
+
+        <button id="showBarButton">Show Bar Chart</button>
+      </div>
+      <p id="barMessage"></p>
+      <div class="chart-area">
+        <canvas id="barCanvas"></canvas>
+      </div>
+    </section>
+
+    <!-- Settings for the exchange rates URL -->
+    <section id="settingsSection" class="page-section">
+      <h2>Settings</h2>
+      <label for="ratesUrlInput">Exchange rates URL</label>
+      <input type="text" id="ratesUrlInput">
+      <button id="saveUrlButton">Save</button>
+      <p>Leave it empty and save to use the default URL.</p>
+      <p id="settingsMessage"></p>
+    </section>
+  </main>
+
+  <script src="db.js"></script>
+  <script src="app.js"></script>
+</body>
+</html>

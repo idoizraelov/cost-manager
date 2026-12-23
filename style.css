@@ -1,0 +1,89 @@
+/* Cost Manager - simple styles for desktop */
+
+body {
+  margin: 0;
+  font-family: Arial, sans-serif;
+  background-color: #f4f4f4;
+}
+
+/* Title, menu and rates status */
+header {
+  padding: 10px 40px;
+  background-color: white;
+  border-bottom: 1px solid #ccc;
+}
+
+nav button {
+  margin-right: 5px;
+}
+
+#ratesStatus {
+  color: red;
+}
+
+/* Only one page is shown at a time */
+main {
+  width: 900px;
+  margin: 20px auto;
+}
+
+.page-section {
+  display: none;
+  padding: 20px;
+  background-color: white;
+  border: 1px solid #ccc;
+}
+
+/* Inputs and buttons */
+input,
+select,
+button {
+  padding: 5px;
+  font-size: 14px;
+}
+
+/* Add Cost form, one field under the other */
+#addCostForm label,
+#addCostForm button {
+  display: block;
+  margin-top: 10px;
+}
+
+/* Report and chart controls in one row */
+.controls input,
+.controls select {
+  margin-right: 15px;
+}
+
+/* Error messages */
+.error {
+  color: red;
+}
+
+/* Report table */
+table {
+  width: 100%;
+  border-collapse: collapse;
+}
+
+th,
+td {
+  padding: 5px;
+  text-align: left;
+  border: 1px solid #ccc;
+}
+
+#reportTotal {
+  font-weight: bold;
+}
+
+/* Chart size */
+.chart-area {
+  width: 600px;
+  height: 350px;
+}
+
+/* Settings */
+#ratesUrlInput {
+  width: 400px;
+}
