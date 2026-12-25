@@ -4,7 +4,7 @@
 */
 (function () {
   // Our own exchange rates file
-  const defaultUrl = 'https://cost-manager-team-elian.onrender.com/' +
+  const defaultUrl = 'https://cost-manager-frontend-course.onrender.com/' +
     'rates.json';
 
   // Open the database from db.js
