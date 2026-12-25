@@ -12,11 +12,25 @@
   /* Check that a value is a real number */
   function isNumber(amount) {
     // NaN is also of type number
-    return typeof amount === 'number' && !Number.isNaN(amount);
+    if (typeof amount !== 'number' || Number.isNaN(amount)) {
+      return false;
+    }
+    // Infinity is not a real sum
+    return amount !== Infinity && amount !== -Infinity;
+  }
+
+  /* Check that a value is a whole number */
+  function isWholeNumber(amount) {
+    // 3 is whole, 3.5 is not
+    return isNumber(amount) && Math.floor(amount) === amount;
   }
 
   /* Check the fields of a new cost */
   function checkCost(cost) {
+    // The cost must be an object
+    if (!cost || typeof cost !== 'object') {
+      throw new Error('Invalid cost');
+    }
     // The sum must be a positive number
     if (!isNumber(cost.sum) || cost.sum <= 0) {
       throw new Error('Invalid sum');
@@ -25,14 +39,30 @@
     if (!currencies.includes(cost.currency)) {
       throw new Error('Invalid currency');
     }
-    // Category must not be empty
-    if (typeof cost.category !== 'string' || cost.category === '') {
+    // Category must not be empty or only spaces
+    if (typeof cost.category !== 'string' || cost.category.trim() === '') {
       throw new Error('Invalid category');
     }
     // Description can be empty text
     if (typeof cost.description !== 'string') {
       throw new Error('Invalid description');
     }
+  }
+
+  /* Check that all the rates are good */
+  function areRatesValid(rates) {
+    // The rates must be an object
+    if (!rates || typeof rates !== 'object') {
+      return false;
+    }
+    // Every currency needs a positive rate
+    for (const currency of currencies) {
+      if (!isNumber(rates[currency]) || rates[currency] <= 0) {
+        return false;
+      }
+    }
+    // All four rates are fine
+    return true;
   }
 
   /* Convert a sum from one currency to another */
@@ -48,8 +78,18 @@
     if (text === null) {
       return defaultItem;
     }
-    // Turn the text back into an object
-    return JSON.parse(text);
+    try {
+      // Turn the text back into an object
+      const savedItem = JSON.parse(text);
+      // Wrong type, so it is damaged
+      if (savedItem === null || typeof savedItem !== typeof defaultItem) {
+        return defaultItem;
+      }
+      return savedItem;
+    } catch (error) {
+      // The saved text is not JSON
+      return defaultItem;
+    }
   }
 
   /* A costs database that lives in localStorage */
@@ -100,11 +140,12 @@
       if (!currencies.includes(currency)) {
         throw new Error('Invalid currency');
       }
-      if (!isNumber(reportYear) || reportYear < 1) {
+      if (!isWholeNumber(reportYear) || reportYear < 1) {
         throw new Error('Invalid year');
       }
       // Months are 1 to 12
-      if (!isNumber(reportMonth) || reportMonth < 1 || reportMonth > 12) {
+      if (!isWholeNumber(reportMonth) || reportMonth < 1 ||
+        reportMonth > 12) {
         throw new Error('Invalid month');
       }
       // Go over all the saved costs
@@ -138,21 +179,24 @@
       const report = this.getReport(currency, year, month);
       const rates = this.getExchangeRates();
       const categories = [];
-      const sums = {};
       for (const cost of report.costs) {
-        // A new category starts from zero
+        // Keep each category only once
         if (!categories.includes(cost.category)) {
           categories.push(cost.category);
-          sums[cost.category] = 0;
         }
-        // Add the sum in the chosen currency
-        const amount = convert(cost.sum, cost.currency, currency, rates);
-        sums[cost.category] += amount;
       }
-      // Rounded totals in the same order
+      // Totals in the same order
       const totals = [];
       for (const category of categories) {
-        totals.push(Math.round(sums[category] * 100) / 100);
+        let sum = 0;
+        for (const cost of report.costs) {
+          // Add only the costs of this category
+          if (cost.category === category) {
+            sum += convert(cost.sum, cost.currency, currency, rates);
+          }
+        }
+        // Round to 2 digits
+        totals.push(Math.round(sum * 100) / 100);
       }
       // For example ['Food', 'Car'] and [50, 120]
       return { categories: categories, totals: totals };
@@ -173,11 +217,9 @@
 
     /* Check and save new exchange rates */
     setExchangeRates(rates) {
-      // Every currency needs a positive rate
-      for (const currency of currencies) {
-        if (!isNumber(rates[currency]) || rates[currency] <= 0) {
-          throw new Error('Invalid rates');
-        }
+      // Do not save bad rates
+      if (!areRatesValid(rates)) {
+        throw new Error('Invalid rates');
       }
       // Save them for the reports
       localStorage.setItem(this.#ratesKey, JSON.stringify(rates));
@@ -186,7 +228,12 @@
     /* Get the saved rates or the default rates */
     getExchangeRates() {
       // Default rates until real ones are saved
-      return loadItem(this.#ratesKey, defaultRates);
+      const rates = loadItem(this.#ratesKey, defaultRates);
+      if (!areRatesValid(rates)) {
+        return defaultRates;
+      }
+      // The last saved rates
+      return rates;
     }
 
     /* Get the saved rates URL */
@@ -197,6 +244,10 @@
 
     /* Save the rates URL */
     setRatesUrl(url) {
+      // The URL must be text
+      if (typeof url !== 'string') {
+        throw new Error('Invalid URL');
+      }
       // Saved as JSON like the other items
       localStorage.setItem(this.#urlKey, JSON.stringify(url));
     }
@@ -205,10 +256,11 @@
   /* Open a costs database */
   function openCostsDB(databaseName, databaseVersion) {
     // Check the name and the version
-    if (typeof databaseName !== 'string' || databaseName === '') {
+    if (typeof databaseName !== 'string' || databaseName.trim() === '') {
       throw new Error('Invalid database name');
     }
-    if (!isNumber(databaseVersion)) {
+    // Versions start from 1
+    if (!isWholeNumber(databaseVersion) || databaseVersion < 1) {
       throw new Error('Invalid database version');
     }
     // Create the database object

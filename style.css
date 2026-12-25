@@ -73,6 +73,11 @@ td {
   border: 1px solid #ccc;
 }
 
+/* Long descriptions go to the next line */
+td:nth-child(3) {
+  overflow-wrap: anywhere;
+}
+
 #reportTotal {
   font-weight: bold;
 }
@@ -86,4 +91,8 @@ td {
 /* Settings */
 #ratesUrlInput {
   width: 400px;
+}
+
+#activeUrl {
+  overflow-wrap: anywhere;
 }

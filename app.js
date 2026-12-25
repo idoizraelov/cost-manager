@@ -207,29 +207,89 @@
     }
   }
 
-  /* Save the rates URL from the settings page */
-  async function saveUrl() {
-    // Read the new URL
-    const input = document.getElementById('ratesUrlInput');
-    const message = document.getElementById('settingsMessage');
-    const newUrl = input.value.trim();
-    // Empty input means our own file
-    let url = newUrl;
-    if (newUrl === '') {
-      url = defaultUrl;
+  /* Update the open report and charts after new rates */
+  function refreshPages() {
+    // Only if the report is already shown
+    if (document.getElementById('reportTotal').textContent !== '') {
+      showReport();
     }
-    // Save the URL only if its rates load
-    const isLoaded = await loadRates(url);
+    // Only charts that are already shown
+    if (pieChart !== null) {
+      showPieChart();
+    }
+    // The same for the bar chart
+    if (barChart !== null) {
+      showBarChart();
+    }
+  }
+
+  /* Choose the URL to load */
+  function chooseUrl(customUrl) {
+    // Empty means our own file
+    if (customUrl === '') {
+      return defaultUrl;
+    }
+    // The user's own URL
+    return customUrl;
+  }
+
+  /* Show the URL that is used now */
+  function showActiveUrl() {
+    // Default or custom
+    const savedUrl = costsDb.getRatesUrl();
+    let urlType = 'custom';
+    if (savedUrl === '') {
+      urlType = 'default';
+    }
+    // For example: Active URL (default): rates.json
+    document.getElementById('activeUrl').textContent =
+      `Active URL (${urlType}): ${chooseUrl(savedUrl)}`;
+  }
+
+  /* Turn the settings buttons off while loading */
+  function lockButtons(isLocked) {
+    // Two loads at once can mix the rates
+    document.getElementById('saveUrlButton').disabled = isLocked;
+    document.getElementById('defaultUrlButton').disabled = isLocked;
+  }
+
+  /* Change the rates URL, empty means default */
+  async function changeUrl(newUrl) {
+    // Try the URL before saving it
+    const message = document.getElementById('settingsMessage');
+    message.textContent = '';
+    lockButtons(true);
+    const isLoaded = await loadRates(chooseUrl(newUrl));
+    lockButtons(false);
     if (isLoaded) {
       // Clear an old error in the header
       document.getElementById('ratesStatus').textContent = '';
       costsDb.setRatesUrl(newUrl);
-      input.value = newUrl;
+      document.getElementById('ratesUrlInput').value = newUrl;
+      // Show the new URL and rates
+      showActiveUrl();
+      refreshPages();
       showMessage(message, 'URL saved', false);
     } else {
       // The old URL and rates stay
       showMessage(message, 'Failed to load rates', true);
     }
+  }
+
+  /* Save the URL from the settings page */
+  function saveUrl() {
+    // Read the new URL
+    const newUrl = document.getElementById('ratesUrlInput').value.trim();
+    const isWebUrl = newUrl.startsWith('http://') ||
+      newUrl.startsWith('https://');
+    // Empty is fine, it means default
+    if (newUrl !== '' && !isWebUrl) {
+      const message = document.getElementById('settingsMessage');
+      showMessage(message, 'URL must start with http:// or https://', true);
+      return;
+    }
+    // Load it and save it
+    changeUrl(newUrl);
   }
 
   /* Put this month and year in the controls */
@@ -263,9 +323,12 @@
     pieButton.addEventListener('click', showPieChart);
     const barButton = document.getElementById('showBarButton');
     barButton.addEventListener('click', showBarChart);
-    // Settings button
+    // Settings buttons
     const saveButton = document.getElementById('saveUrlButton');
     saveButton.addEventListener('click', saveUrl);
+    const defaultButton = document.getElementById('defaultUrlButton');
+    // Empty text means the default URL
+    defaultButton.addEventListener('click', () => changeUrl(''));
   }
 
   /* Start the app */
@@ -277,14 +340,15 @@
     // Show the saved URL in the settings
     const savedUrl = costsDb.getRatesUrl();
     document.getElementById('ratesUrlInput').value = savedUrl;
-    // Empty means our own file
-    let url = savedUrl;
-    if (savedUrl === '') {
-      url = defaultUrl;
-    }
+    showActiveUrl();
     // Load the rates when the page opens
-    const isLoaded = await loadRates(url);
-    if (!isLoaded) {
+    lockButtons(true);
+    const isLoaded = await loadRates(chooseUrl(savedUrl));
+    lockButtons(false);
+    if (isLoaded) {
+      refreshPages();
+    } else {
+      // The last saved rates stay
       const status = document.getElementById('ratesStatus');
       status.textContent = 'Failed to load rates';
     }
