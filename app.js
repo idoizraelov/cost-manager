@@ -4,7 +4,8 @@
 */
 (function () {
   // Our own exchange rates file
-  const defaultUrl = 'rates.json';
+  const defaultUrl = 'https://cost-manager-team-elian.onrender.com/' +
+    'rates.json';
 
   // Open the database from db.js
   const costsDb = db.openCostsDB('costsdb', 1);
@@ -241,7 +242,7 @@
     if (savedUrl === '') {
       urlType = 'default';
     }
-    // For example: Active URL (default): rates.json
+    // Show the active rates address and its source
     document.getElementById('activeUrl').textContent =
       `Active URL (${urlType}): ${chooseUrl(savedUrl)}`;
   }
