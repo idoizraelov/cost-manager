@@ -65,84 +65,16 @@
     return true;
   }
 
-  /* Read the decimal value of a positive amount or rate */
-  function fraction(value) {
-    // Small rates can be written as 1e-7
-    const [digits, exponent = '0'] = String(value).split('e');
-    const [whole, decimals = ''] = digits.split('.');
-    const power = Number(exponent) - decimals.length;
-    // Keep both parts as integers until the final rounding
-    const numerator = BigInt(whole + decimals);
-    if (power > 0) {
-      const integer = numerator * 10n ** BigInt(power);
-      return { numerator: integer, denominator: 1n };
-    }
-    // For example 19.95 becomes 1995 over 100
-    return { numerator: numerator, denominator: 10n ** BigInt(-power) };
-  }
-
-  /* Convert without rounding individual costs */
+  /* Convert a sum from one currency to another */
   function convert(sum, from, to, rates) {
-    // Divide by the source rate and multiply by the target rate
-    const amount = fraction(sum);
-    const source = rates[from];
-    const target = rates[to];
-    // Keep the conversion as one fraction
-    return {
-      numerator: amount.numerator * source.denominator * target.numerator,
-      denominator: amount.denominator * source.numerator * target.denominator
-    };
+    // First to USD, then to the other currency
+    return (sum / rates[from]) * rates[to];
   }
 
-  // Add amounts using the smallest common denominator
-  function addAmounts(left, right) {
-    // Find the greatest common divisor of the denominators
-    let a = left.denominator;
-    let b = right.denominator;
-    while (b !== 0n) {
-      // Repeat until the division is exact
-      const remainder = a % b;
-      a = b;
-      b = remainder;
-    }
-    // Scale both numerators to the same denominator
-    const leftFactor = right.denominator / a;
-    const rightFactor = left.denominator / a;
-    // Add the scaled values using their common denominator
-    return {
-      numerator: left.numerator * leftFactor + right.numerator * rightFactor,
-      denominator: left.denominator * leftFactor
-    };
-  }
-
-  // Round a positive total to cents, with half a cent going up
+  /* Round a report or category total to two decimal places */
   function roundTotal(amount) {
-    // Integer division drops the remainder after adding half a cent
-    const scaled = amount.numerator * 100n;
-    const cents = (scaled + amount.denominator / 2n) / amount.denominator;
-    return Number(`${cents}e-2`);
-  }
-
-  /* Prepare the four exchange rates once per calculation */
-  function exactRates(rates) {
-    // Keep the original rates in localStorage as numbers
-    const result = {};
-    for (const currency of currencies) {
-      result[currency] = fraction(rates[currency]);
-    }
-    return result;
-  }
-
-  // Use the same rounding for the report and the pie chart
-  function totalFor(costs, currency, rates) {
-    // Add the converted amounts before rounding to cents
-    let total = { numerator: 0n, denominator: 1n };
-    for (const cost of costs) {
-      const amount = convert(cost.sum, cost.currency, currency, rates);
-      total = addAmounts(total, amount);
-    }
-    // The public methods return ordinary numbers
-    return roundTotal(total);
+    // Correct small floating-point errors at the half-cent boundary
+    return Math.round(amount * 100 + 0.000001) / 100;
   }
 
   /* Read a saved item from localStorage */
@@ -223,9 +155,10 @@
         throw new Error('Invalid month');
       }
       // Go over all the saved costs
-      const rates = exactRates(this.getExchangeRates());
+      const rates = this.getExchangeRates();
       const costs = loadItem(this.#costsKey, []);
       const reportCosts = [];
+      let totalSum = 0;
       for (const cost of costs) {
         // Only the costs of this month
         const date = cost.date;
@@ -234,13 +167,14 @@
           reportCosts.push({
             sum: cost.sum, currency: cost.currency,
             category: cost.category, description: cost.description,
-            // The year and month are already part of the report
             date: { day: date.day }
           });
+          // Add the sum in the report currency
+          totalSum += convert(cost.sum, cost.currency, currency, rates);
         }
       }
       // Round the total to 2 digits
-      const roundedSum = totalFor(reportCosts, currency, rates);
+      const roundedSum = roundTotal(totalSum);
       return { year: reportYear, month: reportMonth, costs: reportCosts,
         total: { currency: currency, sum: roundedSum } };
     }
@@ -249,7 +183,7 @@
     getCategoryTotals(currency, year, month) {
       // Start from the report of the month
       const report = this.getReport(currency, year, month);
-      const rates = exactRates(this.getExchangeRates());
+      const rates = this.getExchangeRates();
       const categories = [];
       for (const cost of report.costs) {
         // Keep each category only once
@@ -260,10 +194,15 @@
       // Totals in the same order
       const totals = [];
       for (const category of categories) {
-        // Each slice includes only costs from this category
-        const items = report.costs.filter(cost =>
-          cost.category === category);
-        totals.push(totalFor(items, currency, rates));
+        let sum = 0;
+        for (const cost of report.costs) {
+          // Add only the costs of this category
+          if (cost.category === category) {
+            sum += convert(cost.sum, cost.currency, currency, rates);
+          }
+        }
+        // Round to 2 digits
+        totals.push(roundTotal(sum));
       }
       // For example ['Food', 'Car'] and [50, 120]
       return { categories: categories, totals: totals };
