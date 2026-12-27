@@ -71,6 +71,12 @@
     return (sum / rates[from]) * rates[to];
   }
 
+  /* Round a report or category total to two decimal places */
+  function roundTotal(amount) {
+    // Correct small floating-point errors at the half-cent boundary
+    return Math.round(amount * 100 + 0.000001) / 100;
+  }
+
   /* Read a saved item from localStorage */
   function loadItem(key, defaultItem) {
     // Nothing saved yet
@@ -168,7 +174,7 @@
         }
       }
       // Round the total to 2 digits
-      const roundedSum = Math.round(totalSum * 100) / 100;
+      const roundedSum = roundTotal(totalSum);
       return { year: reportYear, month: reportMonth, costs: reportCosts,
         total: { currency: currency, sum: roundedSum } };
     }
@@ -196,7 +202,7 @@
           }
         }
         // Round to 2 digits
-        totals.push(Math.round(sum * 100) / 100);
+        totals.push(roundTotal(sum));
       }
       // For example ['Food', 'Car'] and [50, 120]
       return { categories: categories, totals: totals };
