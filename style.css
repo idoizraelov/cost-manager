@@ -42,6 +42,24 @@ button {
   font-size: 14px;
 }
 
+button {
+  cursor: pointer;
+}
+
+button:hover:not(:disabled) {
+  background-color: #e6e6e6;
+}
+
+button:focus-visible {
+  outline: 2px solid #4a90e2;
+  outline-offset: 2px;
+}
+
+button:disabled {
+  cursor: not-allowed;
+  opacity: 0.6;
+}
+
 /* Add Cost form, one field under the other */
 #addCostForm label,
 #addCostForm button {
@@ -63,7 +81,16 @@ button {
 /* Report table */
 table {
   width: 100%;
+  margin-top: 10px;
   border-collapse: collapse;
+}
+
+th {
+  background-color: #eee;
+}
+
+tbody tr:nth-child(even) {
+  background-color: #f9f9f9;
 }
 
 th,
